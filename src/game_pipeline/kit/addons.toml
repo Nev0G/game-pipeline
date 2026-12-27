@@ -1,0 +1,40 @@
+# Modules facultatifs, posés par « game-pipeline add <nom> ». Versions figées : essayer la nouvelle avant de changer une ligne ici.
+
+[blender]
+about = "Piloter Blender ouvert à l'écran : modéliser avec l'agent et voir le résultat en direct"
+author = "ahujasid/mcp-for-blender, GPL-3.0"
+package = "mcp-for-blender"
+version = "2.7.0"
+env = { BLENDER_MCP_SAFE_MODE = "1", DISABLE_TELEMETRY = "true" }
+# Ces outils peuvent coûter de l'argent : Claude Code demande avant chacun.
+ask = ["generate_3d", "generate_gaussian_world", "generate_image", "generate_video", "render_cloud", "rig_model"]
+next = """
+  1. Installer l'extension : $env:PYTHONUTF8=1; uvx mcp-for-blender==2.7.0 install-addon
+  2. Dans Blender : Edit > Preferences > Add-ons, cocher « MCP for Blender ».
+  3. Laisser Blender ouvert, puis relancer l'agent et accepter le serveur « blender ».
+  Enregistrer son travail avant : l'agent exécute du Python dans Blender."""
+
+[sprites]
+about = "Personnages animés, effets et décors 2D à partir d'images générées, prêts pour Godot"
+author = "0x0funky/agent-sprite-forge, MIT"
+repository = "https://github.com/0x0funky/agent-sprite-forge"
+commit = "d2294ebed5796c93e16296476f365b281cca60d9"
+license = "LICENSE"
+skills = ["codeart2d", "generate2dmap", "generate2dmedia", "generate2dsprite", "video2dsprite"]
+next = """
+  Python : numpy, Pillow et scipy. Animations tirées de vidéos : ffmpeg 5.1 ou plus récent. Aperçus de scènes : Node.js.
+  Les images et les vidéos passent par un service en ligne, souvent payant : l'agent demande avant de générer."""
+
+[threejs]
+about = "Jeux et pages 3D dans le navigateur avec three.js r188"
+author = "CloudAI-X/threejs-skills, MIT"
+repository = "https://github.com/CloudAI-X/threejs-skills"
+commit = "9dd1234d3a3bbc23be6d0d46bce63c2962b940c6"
+license = "LICENSE"
+skills = [
+  "threejs-animation", "threejs-asset-pipeline", "threejs-audio", "threejs-fundamentals", "threejs-geometry", "threejs-interaction",
+  "threejs-lighting", "threejs-loaders", "threejs-materials", "threejs-performance", "threejs-physics", "threejs-postprocessing",
+  "threejs-shaders", "threejs-textures",
+]
+next = """
+  three.js se charge par une simple balise dans la page. Seule la compression de modèles (threejs-asset-pipeline) demande Node.js."""

@@ -1,0 +1,6 @@
+{
+  "name": "GamePipeline.Editor",
+  "references": [],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

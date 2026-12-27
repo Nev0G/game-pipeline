@@ -49,3 +49,13 @@ def model(config: dict, use: str) -> str:
 def engine_path(name: str) -> str | None:
     """Exécutable du moteur : variable GODOT ou UNITY, sinon le PATH."""
     return os.environ.get(name.upper()) or shutil.which(name)
+
+
+def blender_path() -> str | None:
+    """Exécutable de Blender : variable BLENDER, PATH, puis installation habituelle (la plus récente)."""
+    if found := engine_path("blender"):
+        return found
+    program_files = Path(os.environ.get("ProgramFiles", "C:/Program Files"))
+    places = [*sorted(program_files.glob("Blender Foundation/Blender */blender.exe"), reverse=True),
+              Path("/Applications/Blender.app/Contents/MacOS/Blender")]
+    return next((str(path) for path in places if path.is_file()), None)

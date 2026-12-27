@@ -13,6 +13,24 @@ expect = "Singe 1 : OK"
 fail_on = ["SCRIPT ERROR", "Parse Error"]
 timeout = 300
 
+# Modèles 3D, contrôlés par guard.py. Un bloc par famille ; seules les lignes utiles.
+# [[models3d]]
+# glob = "assets/models/props/**/*.glb"
+# triangles = 3000             # au plus, comme surfaces, materials, texture (pixels) et bones
+# materials = 2
+# texture = 1024
+# min_size = 0.1               # plus grande dimension, en mètres
+# max_size = 3.0
+# pivot = "base"               # origine posée au sol
+# animations = ["idle", "walk"]
+
+# Scènes 3D, photographiées et mesurées par scene_shots.py : une image par Camera3D.
+# [scenes]
+# files = ["res://scenes/Level1.tscn"]
+# triangles = 500000           # au plus, ombres comprises
+# draw_calls = 1000
+# shadow_lights = 4
+
 # Démo dans un navigateur : tools/pipeline/web_demo.py
 # [web]
 # preset = "Web Demo"          # nom du préréglage d'export Godot, sans threads

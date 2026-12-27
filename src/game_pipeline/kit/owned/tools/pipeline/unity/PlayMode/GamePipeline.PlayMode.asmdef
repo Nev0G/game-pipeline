@@ -1,0 +1,13 @@
+{
+  "name": "GamePipeline.PlayMode",
+  "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.InputSystem"],
+  "includePlatforms": [],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+  "versionDefines": [
+    { "name": "com.unity.ugui", "expression": "2.0.0", "define": "PIPELINE_UGUI" },
+    { "name": "com.unity.inputsystem", "expression": "1.0.0", "define": "PIPELINE_INPUT" }
+  ]
+}

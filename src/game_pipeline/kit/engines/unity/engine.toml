@@ -1,8 +1,36 @@
-# Tests lancés par « guard.py --tests ». {unity}, {game}, {tmp} et {python} sont remplacés.
-# {unity} : variable UNITY, par exemple C:/Program Files/Unity/Hub/Editor/<version>/Editor/Unity.exe
-# Fermer le projet dans l'éditeur avant de lancer les tests.
+# Tests lancés par « guard.py --tests ». {game}, {root}, {tmp} et {python} sont remplacés.
+# Unity travaille dans une copie (.pipeline/unity) : le projet peut rester ouvert, les vraies sauvegardes ne bougent pas.
+# Le premier lancement importe tout le projet : augmenter les délais si besoin.
 [[tests]]
 name = "Règles (EditMode)"
-run = "{unity} -batchmode -nographics -projectPath {game} -runTests -testPlatform EditMode -testResults {tmp}/editmode.xml -logFile -"
-fail_on = ["error CS"]
-timeout = 900
+run = "{python} {root}/tools/pipeline/unity_run.py test EditMode --timeout 1700"
+timeout = 1800
+
+[[tests]]
+name = "Singe et tests en jeu (PlayMode)"
+run = "{python} {root}/tools/pipeline/unity_run.py test PlayMode --timeout 1700"
+timeout = 1800
+
+# Modèles 3D .glb ou .gltf, contrôlés par guard.py. Un bloc par famille ; seules les lignes utiles.
+# [[models3d]]
+# glob = "game/Assets/Models/Props/**/*.glb"
+# triangles = 3000             # au plus, comme surfaces, materials, texture (pixels) et bones
+# materials = 2
+# texture = 1024
+# min_size = 0.1               # plus grande dimension, en mètres
+# max_size = 3.0
+# pivot = "base"               # origine posée au sol
+
+# Scènes 3D, photographiées et mesurées par scene_shots.py : une image par caméra active.
+# [scenes]
+# files = ["Assets/Scenes/Level1.unity"]
+# triangles = 500000           # au plus, avant élimination de ce qui est caché
+# draw_calls = 1000            # parties à dessiner, avant regroupement par le moteur
+# shadow_lights = 4
+# materials = 60
+
+# Démo dans un navigateur : tools/pipeline/web_demo.py
+# [web]
+# define = "DEMO"              # symbole de compilation de la démo
+# zip = "promo/builds/demo-web.zip"
+# port = 21021

@@ -22,7 +22,8 @@ GODOT_VAR = re.compile(PREFIX + r"""["']?\$(?:env:|\{)?godot\b""", re.I)
 UNITY = re.compile(PREFIX + r"""["']?[^"']*?[\\/]editor[\\/]unity(?:\.exe)?["']?(?=\s|$)|""" + PREFIX + r"""["']?\$(?:env:|\{)?unity\b""", re.I)
 INFO = re.compile(r"\s(?:--version|--help|-h)\b", re.I)
 
-EXPORT = re.compile(r"\s--export-(?:release|debug|pack|patch)\b|\s-build\w*player\b|\s-executemethod\s+\S*build", re.I)
+EXPORT = re.compile(r"""\s--export-(?:release|debug|pack|patch)\b|\s-build\w*player\b|\s-executemethod\s+\S*build|"""
+                    + PREFIX + r"""["']?(?:[^"'\s]*[\\/])?unity(?:\.exe)?["']?\s+build\b|\bunity_run\.py["']?\s+build\b|\bweb_demo\.py["']?\s+build\b""", re.I)
 PUBLISH = re.compile(r"\bbutler(?:\.exe)?[\"']?\s+push\b|\bsteamcmd\b.*\+run_app_build\b", re.I)
 SEND = re.compile(r"\b(?:sendmail|send-mailmessage|smtplib\.smtp\w*|api\.resend\.com/emails|api\.sendgrid\.com)\b", re.I)
 

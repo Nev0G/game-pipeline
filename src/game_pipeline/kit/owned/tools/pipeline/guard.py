@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Vérifications sans IA du projet, réglées dans pipeline.toml.
 
-    python tools/pipeline/guard.py            règles, chiffres annoncés, brouillons (moins d'une seconde)
+    python tools/pipeline/guard.py            règles, chiffres annoncés, brouillons, budgets 3D (quelques secondes au plus)
     python tools/pipeline/guard.py --tests    en plus, lance les tests du jeu, sans fenêtre, sans son,
                                               et sans toucher aux vraies sauvegardes
 """
@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config as cfg
+import model_check
 from pre_tool_guard import check as check_command
 
 # Godot plante parfois en se fermant, une fois le travail fini : un seul nouvel essai, deux plantages font un échec.
@@ -94,9 +95,11 @@ def run_test(test: dict, game: str) -> tuple[list[str], str]:
             parts = [part.replace("{%s}" % key, value) for part in parts]
         if reason := check_command(subprocess.list2cmdline(parts)):
             return [reason], ""
+        # unity_run.py protège les sauvegardes à sa façon, et Unity a besoin du vrai dossier pour trouver sa licence.
+        env = None if "unity_run.py" in command else isolated_env(folder)
         try:
             for _attempt in range(2):
-                done = subprocess.run(parts, cwd=cfg.ROOT, env=isolated_env(folder), stdin=subprocess.DEVNULL,
+                done = subprocess.run(parts, cwd=cfg.ROOT, env=env, stdin=subprocess.DEVNULL,
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)
                 if done.returncode not in CRASHES:
                     break
@@ -121,7 +124,7 @@ def run_tests(config: dict) -> list[str]:
         return ["aucun test dans pipeline.toml ([[tests]])"]
     game = str(cfg.folder(config, "game", "."))
     # Unity refuse d'ouvrir deux fois le même projet ; ailleurs, chaque test a son dossier et peut tourner à côté des autres.
-    workers = 1 if any("{unity}" in test["run"] for test in tests) else min(4, max(1, (os.cpu_count() or 2) // 2))
+    workers = 1 if any("{unity}" in test["run"] or "unity_run.py" in test["run"] for test in tests) else min(4, max(1, (os.cpu_count() or 2) // 2))
     with ThreadPoolExecutor(workers) as pool:
         for test, (problems, output) in zip(tests, pool.map(lambda test: run_test(test, game), tests)):
             print(f"  [{'ÉCHEC' if problems else 'OK'}] {test['name']}", flush=True)
@@ -138,7 +141,7 @@ def main() -> int:
     config = cfg.load()
     print(f"=== {config.get('project', {}).get('name', cfg.ROOT.name)} ===")
     issues, notes = check_docs()
-    for result in (check_counts(config), (check_outreach(config), [])):
+    for result in (check_counts(config), (check_outreach(config), []), model_check.check(config)):
         issues += result[0]
         notes += result[1]
     if options.tests:

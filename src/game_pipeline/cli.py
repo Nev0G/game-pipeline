@@ -3,14 +3,18 @@
 Deux sortes de fichiers :
 - ceux du pipeline (skills, outils) : « update » les remplace, sauf s'ils ont été modifiés dans le projet ;
 - ceux du projet (AGENTS.md, SPEC.md, pipeline.toml…) : créés s'ils manquent, jamais retouchés ensuite.
+Les modules facultatifs (kit/addons.toml) suivent la règle des fichiers du pipeline.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -21,11 +25,33 @@ MANIFEST = "tools/pipeline/.manifest.json"
 ENGINES = {"godot": "Godot", "unity": "Unity", "other": "moteur libre"}
 GUARD = "tools/pipeline/pre_tool_guard.py"
 IGNORED = [".pipeline/", "__pycache__/"]
+ADDONS = tomllib.loads((KIT / "addons.toml").read_text(encoding="utf-8"))
+SERVERS = (".mcp.json", ".agents/mcp_config.json")  # Claude Code, Antigravity
 
 
 def digest(data: bytes) -> str:
     # Git peut changer les fins de ligne : elles ne comptent pas comme une modification.
     return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def download(addon: dict) -> dict[str, bytes]:
+    """Skills d'un module, à la version figée. Git vérifie que le contenu correspond à cette version."""
+    def git(*arguments: str) -> None:
+        subprocess.run(["git", "-c", f"core.hooksPath={os.devnull}", "-c", "core.autocrlf=false", *arguments], cwd=folder, check=True,
+                       capture_output=True, stdin=subprocess.DEVNULL, env=dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_LFS_SKIP_SMUDGE="1"))
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        git("init", "-q")
+        git("remote", "add", "origin", addon["repository"])
+        git("sparse-checkout", "set", "--no-cone", f"/{addon['license']}", *(f"/skills/{skill}/" for skill in addon["skills"]))
+        git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", addon["commit"])
+        git("checkout", "-q", "FETCH_HEAD")
+        files = {}
+        for skill in addon["skills"]:
+            source = Path(folder, "skills", skill)
+            files[f".agents/skills/{skill}/LICENSE"] = Path(folder, addon["license"]).read_bytes()
+            files |= {f".agents/skills/{skill}/{p.relative_to(source).as_posix()}": p.read_bytes()
+                      for p in sorted(source.rglob("*")) if p.is_file() and not p.is_symlink()}
+        return files
 
 
 def detect(root: Path) -> tuple[str, str] | None:
@@ -53,7 +79,17 @@ class Installer:
         self.root, self.dry_run, self.force = root, dry_run, force
         self.report: list[tuple[str, str]] = []
         path = root / MANIFEST
-        self.manifest: dict[str, str] = json.loads(path.read_text(encoding="utf-8"))["files"] if path.is_file() else {}
+        saved = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        self.manifest: dict[str, str] = saved.get("files", {})
+        self.addons: dict[str, dict] = saved.get("addons", {})
+        self.has_starter: bool = saved.get("starter", True)
+
+    def save(self) -> None:
+        if not self.dry_run:
+            path = self.root / MANIFEST
+            path.parent.mkdir(parents=True, exist_ok=True)
+            content = {"version": __version__, "files": self.manifest, "addons": self.addons, "starter": self.has_starter}
+            path.write_text(json.dumps(content, indent=1) + "\n", encoding="utf-8", newline="\n")
 
     def write(self, relative: str, data: bytes, action: str) -> None:
         self.report.append((action, relative))
@@ -65,32 +101,66 @@ class Installer:
     def own(self) -> None:
         """Fichiers du pipeline."""
         source = KIT / "owned"
+        files = {re.sub(r"^agents/", ".agents/", file.relative_to(source).as_posix()): file.read_bytes()
+                 for file in sorted(source.rglob("*")) if file.is_file() and "__pycache__" not in file.parts}
+        self.manifest = self.sync(files, self.manifest)
+
+    def sync(self, files: dict[str, bytes], known: dict[str, str]) -> dict[str, str]:
+        """Pose ces fichiers, sans écraser ceux que le projet a modifiés. Rend les empreintes à retenir."""
         fresh: dict[str, str] = {}
-        for file in sorted(p for p in source.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
-            relative = re.sub(r"^agents/", ".agents/", file.relative_to(source).as_posix())
-            data, path = file.read_bytes(), self.root / relative
+        for relative, data in files.items():
+            path = self.root / relative
             current = digest(path.read_bytes()) if path.is_file() else None
             if current is None:
                 self.write(relative, data, "créé")
             elif current == digest(data):
                 pass
-            elif current == self.manifest.get(relative) or self.force:
+            elif current == known.get(relative) or self.force:
                 self.write(relative, data, "mis à jour")
             else:
                 self.report.append(("gardé, version du projet", relative))
-                if relative in self.manifest:
-                    fresh[relative] = self.manifest[relative]
+                if relative in known:
+                    fresh[relative] = known[relative]
                 continue
             fresh[relative] = digest(data)
-        for relative in sorted(self.manifest.keys() - fresh.keys()):  # Retirés du pipeline depuis.
+        for relative in sorted(known.keys() - fresh.keys()):  # Retirés du pipeline depuis.
             path = self.root / relative
-            if path.is_file() and digest(path.read_bytes()) == self.manifest[relative]:
+            if path.is_file() and digest(path.read_bytes()) == known[relative]:
                 self.report.append(("supprimé", relative))
                 if not self.dry_run:
                     path.unlink()
-        if not self.dry_run:
-            path = self.root / MANIFEST
-            path.write_text(json.dumps({"version": __version__, "files": fresh}, indent=1) + "\n", encoding="utf-8", newline="\n")
+        return fresh
+
+    def add(self, name: str) -> None:
+        """Module facultatif : un serveur MCP, ou les skills d'un autre dépôt."""
+        addon, state = ADDONS[name], self.addons.get(name, {})
+        if "package" in addon:
+            entry = {"command": "uvx", "args": [f"{addon['package']}=={addon['version']}"], "env": addon["env"]}
+
+            def server(settings: dict) -> None:
+                present = settings.setdefault("mcpServers", {}).setdefault(name, entry)
+                if re.fullmatch(re.escape(addon["package"]) + r"==[\w.]+", str((present.get("args") or [""])[0])):
+                    present["args"][0] = entry["args"][0]  # Déjà posé par le pipeline : seule la version suit, le reste est au projet.
+            for relative in SERVERS:
+                self.hook(relative, server, f"serveur « {name} » ajouté")
+
+            def paid(settings: dict) -> None:
+                rules = settings.setdefault("permissions", {}).setdefault("ask", [])
+                rules += [rule for tool in addon["ask"] if (rule := f"mcp__{name}__{tool}") not in rules]
+            self.hook(".claude/settings.json", paid, "accord demandé avant les outils payants")
+            self.addons[name] = {"version": addon["version"]}
+        elif state.get("commit") != addon["commit"] or self.force or not state.get("files"):
+            files = self.sync(download(addon), state.get("files", {}))
+            self.addons[name] = {"commit": addon["commit"], "files": files}
+
+    def starter(self, engine: str, game: str) -> None:
+        """Premiers tests du jeu. Unity n'accepte un projet neuf que dans un dossier vide : attendre qu'il existe."""
+        source = KIT / "engines" / engine / "tests"
+        place = Path(game) / ("Assets/Tests" if engine == "unity" else "tests")
+        self.has_starter = engine != "unity" or (self.root / game / "Assets").is_dir()
+        if self.has_starter and source.is_dir():
+            for file in sorted(p for p in source.rglob("*") if p.is_file()):
+                self.seed((place / file.relative_to(source)).as_posix(), file.read_bytes())
 
     def seed(self, relative: str, data: bytes) -> None:
         """Fichiers du projet : jamais écrasés."""
@@ -99,8 +169,8 @@ class Installer:
         else:
             self.write(relative, data, "créé")
 
-    def hook(self, relative: str, add) -> None:
-        """Ajoute le garde-fou à un fichier JSON sans toucher au reste."""
+    def hook(self, relative: str, add, action: str = "garde-fou branché") -> None:
+        """Complète un fichier JSON sans toucher au reste."""
         path = self.root / relative
         try:
             settings = json.loads(path.read_text(encoding="utf-8-sig")) if path.is_file() else {}
@@ -110,7 +180,7 @@ class Installer:
             self.report.append(("À BRANCHER À LA MAIN (contenu inattendu)", relative))
             return
         if json.dumps(settings) != before:
-            self.write(relative, (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode(), "garde-fou branché")
+            self.write(relative, (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode(), action)
 
     def hooks(self) -> None:
         python = "python" if sys.platform == "win32" else "python3"
@@ -171,36 +241,59 @@ def init(options: argparse.Namespace) -> int:
     for file in sorted(p for p in (KIT / "seeded").rglob("*") if p.is_file()):
         text = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], file.read_text(encoding="utf-8"))
         kit.seed(file.relative_to(KIT / "seeded").as_posix(), text.encode())
-    tests = KIT / "engines" / engine / "tests"
-    if tests.is_dir():
-        for file in sorted(tests.iterdir()):
-            kit.seed((Path(game) / "tests" / file.name).as_posix(), file.read_bytes())
+    kit.starter(engine, game)
     if engine == "godot" and game == ".":  # Godot n'a pas à importer les images et les scripts du pipeline.
         for folder in ("promo", "docs", "tools/pipeline"):
             kit.seed(f"{folder}/.gdignore", b"")
     kit.own()
     kit.hooks()
     kit.gitignore()
+    kit.save()
     kit.print_report()
     if kept_brain:
         print(f"\n{' et '.join(kept_brain)} existai(en)t déjà. Y ajouter :\n"
               "  Pipeline : lire la skill .agents/skills/game-pipeline/SKILL.md, réglages dans pipeline.toml,\n"
               "  vérification par « python tools/pipeline/guard.py --tests ».")
+    if not kit.has_starter:
+        print(f"\nLe projet Unity n'existe pas encore : le créer dans « {game} », puis « game-pipeline update » y pose les premiers tests.")
     print("\nEnsuite, demander à l'agent : « Applique la skill game-kickoff ».")
     return 0
 
 
-def update(options: argparse.Namespace) -> int:
-    root = options.folder.resolve()
+def installed(root: Path) -> dict | None:
+    """Réglages du projet. Un fichier illisible se signale avant de toucher à quoi que ce soit."""
     if not (root / "pipeline.toml").is_file():
         print("Pas de pipeline.toml ici : utiliser « game-pipeline init ».")
+        return None
+    return tomllib.loads((root / "pipeline.toml").read_text(encoding="utf-8-sig"))
+
+
+def update(options: argparse.Namespace) -> int:
+    root = options.folder.resolve()
+    if (config := installed(root)) is None:
         return 1
-    with (root / "pipeline.toml").open("rb") as file:
-        tomllib.load(file)  # Un réglage illisible se signale avant de toucher à quoi que ce soit.
     kit = Installer(root, options.dry_run, options.force)
     kit.own()
     kit.hooks()
+    if not kit.has_starter:
+        kit.starter(config["project"]["engine"], config.get("paths", {}).get("game", "."))
+    for name in [name for name in kit.addons if name in ADDONS]:
+        kit.add(name)
+    kit.save()
     kit.print_report()
+    return 0
+
+
+def add(options: argparse.Namespace) -> int:
+    root, addon = options.folder.resolve(), ADDONS[options.addon]
+    if installed(root) is None:
+        return 1
+    print(f"{options.addon} : {addon['about']} ({addon['author']})")
+    kit = Installer(root, options.dry_run, options.force)
+    kit.add(options.addon)
+    kit.save()
+    kit.print_report()
+    print(addon["next"])
     return 0
 
 
@@ -211,6 +304,8 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(required=True, metavar="commande")
     shared = argparse.ArgumentParser(add_help=False)
+    target = argparse.ArgumentParser(add_help=False)
+    target.add_argument("addon", choices=ADDONS, metavar="module", help=", ".join(ADDONS))
     shared.add_argument("folder", type=Path, nargs="?", default=Path("."), help="dossier du projet (par défaut : ici)")
     shared.add_argument("--dry-run", action="store_true", help="montre ce qui serait fait, sans rien écrire")
     shared.add_argument("--force", action="store_true", help="remplace aussi les fichiers du pipeline modifiés dans le projet")
@@ -223,5 +318,12 @@ def main(arguments: list[str] | None = None) -> int:
     start.set_defaults(run=init)
     renew = commands.add_parser("update", parents=[shared], help="passer à la dernière version des skills et des outils")
     renew.set_defaults(run=update)
+    more = commands.add_parser("add", parents=[target, shared], help="ajouter un module facultatif", formatter_class=argparse.RawDescriptionHelpFormatter,
+                               description="\n".join(f"{name:<9} {addon['about']}" for name, addon in ADDONS.items()))
+    more.set_defaults(run=add)
     options = parser.parse_args(arguments)
-    return options.run(options)
+    try:
+        return options.run(options)
+    except subprocess.CalledProcessError as error:
+        print(f"Téléchargement impossible : {error.stderr.decode('utf-8', errors='replace').strip()}")
+        return 1

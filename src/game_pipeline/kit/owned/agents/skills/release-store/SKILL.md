@@ -18,7 +18,7 @@ description: >-
 - Same project, separate export tag. One file holds its limits (last act, open content, store link).
 - It has its own save folder; the full game picks the progress up.
 - It must reach the moment where the depth shows. Measure how long an average player takes to finish it.
-- A browser version removes the download barrier: `[web]` in `pipeline.toml`, then `web_demo.py build` and `play`. Export without threads so that Safari and itch.io run it.
+- A browser version removes the download barrier: `[web]` in `pipeline.toml`, then `web_demo.py build`, `check` and `play`. Export without threads so that Safari and itch.io run it.
 
 ## Store page
 

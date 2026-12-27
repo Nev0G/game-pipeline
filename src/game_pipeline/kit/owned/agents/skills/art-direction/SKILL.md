@@ -37,4 +37,6 @@ ICONS["lantern"].save("assets/icons/lantern.png")
 
 Run with `uv run --no-project --with pillow --with numpy python tools/art/<file>.py`. Keep one `export.py` that rebuilds every image. View the result enlarged (`px.sheet`) and at real size.
 
+A character with many animations: propose the `sprites` add-on. Retouching by hand is the user's job in Pixelorama (free) or Aseprite; keep their file as the source from then on.
+
 Outside assets: only to fill a real gap, CC0 preferred, credited in the README and in the game.
