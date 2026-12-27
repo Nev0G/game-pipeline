@@ -1,138 +1,239 @@
 # game-pipeline
 
-Le pipeline de création de jeux né sur OVER 21, à importer dans n'importe quel projet : Godot, Unity ou autre.
-Il donne aux agents (Claude Code, Antigravity) les mêmes règles, les mêmes étapes et les mêmes contrôles à chaque jeu.
+**A game production pipeline for AI coding agents.** One command adds it to a Godot, Unity or other game project, and
+Claude Code or Antigravity then follows the same method, tests and quality checks from the first idea to release.
 
-## Importer
+## What it is for
 
-Dans le dossier du jeu, neuf ou existant :
+An AI agent can write game code quickly. Left alone, it also skips tests, forgets past decisions, ships weak art, announces wrong
+numbers on the store page and opens game windows while you work. This kit gives it what a small studio has:
+
+- **A method:** phases in order, each with a clear condition to meet before the next one.
+- **Skills:** short instructions the agent loads when it needs them, from game design to press outreach.
+- **Tools:** scripts that test the game, measure assets and catch mistakes without using AI.
+- **Guardrails:** commands the agent cannot run by accident, such as exporting, publishing or sending an email.
+
+You stay the director: you approve the spec, the music, every message and every release.
+
+It is not a game engine, a game template or a one-click game generator. It was extracted from the making of OVER 21, a 2D Godot game.
+
+## Features at a glance
+
+| Area | What you get |
+|---|---|
+| Design | Spec, decision log, level design method, balance measured with bots |
+| Testing | Rule tests and a random-input "monkey" test, with no window or sound and with real saves kept safe |
+| 2D art | Art direction, Python drawing toolkit, image scoring out of 10 |
+| 3D | Scripted Blender modelling, contact sheets, model budgets, a picture and rendering cost for each scene camera |
+| Audio | Music briefs, synth toolkit, loop measurements |
+| Web demo | Build, play, and automatic check in a real browser |
+| Release | Store page, press kit, promo clips, and numbers checked against the game files |
+| Outreach | Creator research and pitch drafts; nothing is sent |
+| Add-ons | Live Blender control, animated 2D sprites, three.js |
+
+### Engine support
+
+| Engine | Status |
+|---|---|
+| Godot 4 | Full support, tested with Godot 4.7 |
+| Unity 6 | **Not yet run in the Unity editor.** The C# scripts compile against Unity 6000.7 and the Python side is tested with a fake editor |
+| Other | Method, skills and general tools; you declare your own test commands |
+
+## Installation
+
+### 1. Install the requirements
+
+- [Git](https://git-scm.com/downloads)
+- [Python](https://www.python.org/downloads/) 3.11 or newer, available in the terminal (`python` on Windows, `python3` elsewhere)
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads and runs the kit
+- An AI agent: Claude Code or Antigravity
+- Your game engine, and Blender 4.2 or newer for 3D models
+
+Windows is the main platform. Hidden-window captures use a Windows script; on Linux, Godot scene captures need `xvfb-run`.
+
+While this repository is private, Git must be signed in to a GitHub account that has access to it.
+
+### 2. Add the kit to your game
+
+Open a terminal in the game folder.
+
+**Existing Godot or Unity project** (engine and game name are detected):
 
 ```powershell
 uvx --from git+https://github.com/Nev0G/game-pipeline game-pipeline init
 ```
 
-Puis demander à l'agent : « Applique la skill game-kickoff ».
+**New game in an empty folder** (use `godot`, `unity` or `other`; the game project goes in `game/`):
 
-Godot et Unity sont détectés, ainsi que le nom du jeu. Pour un dossier vide, ajouter `--engine godot` (ou `unity`, `other`) :
-le projet du jeu ira dans `game/`. `--studio "Nom"` remplit le studio, `--dry-run` montre sans rien écrire.
+```powershell
+uvx --from git+https://github.com/Nev0G/game-pipeline game-pipeline init --engine godot --name "My Game" --studio "My Studio" --language en
+```
 
-Un fichier déjà présent (`AGENTS.md`, tests, `.claude/settings.json`…) n'est jamais écrasé.
+Existing files are never overwritten. Add `--dry-run` to see what would be written first.
+If you already have an `AGENTS.md` or a `CLAUDE.md`, the command prints the lines to add to it.
 
-**Mettre à jour** les skills et les outils :
+### 3. Tell the tools where your programs are
+
+Only needed for programs that are not found automatically. On Windows, run this once, then reopen the terminal:
+
+```powershell
+setx GODOT "C:\path\to\Godot.exe"
+setx BLENDER "C:\path\to\blender.exe"
+```
+
+| Variable | Used for |
+|---|---|
+| `GODOT`, `UNITY`, `BLENDER` | Path to each program |
+| `CHROMIUM` | Browser for the web demo check, if Edge, Chrome or Brave is not found |
+| `GEMINI_API_KEY` | Optional: AI image scoring, and promo clips (paid) |
+
+### 4. Start working
+
+Open the agent in the game folder and ask:
+
+> Apply the game-kickoff skill.
+
+It asks about your game, writes `SPEC.md` and prepares the first tasks. To check the project at any time:
+
+```powershell
+python tools/pipeline/guard.py --tests
+```
+
+A new project fails this check until it has a main scene. That is expected.
+
+### Update
 
 ```powershell
 uvx --refresh --from git+https://github.com/Nev0G/game-pipeline game-pipeline update
 ```
 
-Une skill ou un outil modifié dans le projet est gardé et signalé ; `--force` le remplace.
+Skills and tools you changed are kept and listed. `--force` replaces them.
 
-**Sans uv :** cloner ce dépôt, puis `python -m game_pipeline init C:\chemin\du\jeu` depuis son dossier `src`.
-Il faut Python 3.11 ou plus récent.
+### Language
 
-## Ce qui est installé
+Skills are written in English. Command messages, tool output and the document templates are in French for now.
+`--language` sets the project's working language in `pipeline.toml`; it does not translate them.
 
-| Fichier | Rôle | À qui |
+## How a game moves forward
+
+| Phase | Skills | Move on when |
 |---|---|---|
-| `pipeline.toml` | Tous les réglages : chemins, tests, style, chiffres annoncés, modèles | Projet |
-| `AGENTS.md`, `CLAUDE.md` | Règles du projet, 60 lignes au plus | Projet |
-| `SPEC.md`, `docs/` | Jeu visé, direction artistique, décisions, brief des musiques | Projet |
-| `promo/` | Page de vente, dossier de presse, campagne, contacts | Projet |
-| `<jeu>/tests/` | Tests des règles, et test du singe pour Godot | Projet |
-| `.agents/skills/` | Les 16 skills | Pipeline |
-| `tools/pipeline/` | Les outils | Pipeline |
-| `.claude/settings.json`, `.agents/hooks.json` | Branchement du garde-fou | Ajout |
+| 1. Idea | `game-kickoff` | You approved `SPEC.md` |
+| 2. Core loop | `testing-qa` | A full run is playable from start to end |
+| 3. Balance | `balance-playtest` | Bot win rates are measured |
+| 4. Levels, art, sound | `level-design`, `assets-3d`, `scene-3d`, `art-direction`, `visual-qa-ratchet`, `music-proposals` | Images score 8/10 and you approved the music by ear |
+| 5. Demo and store page | `release-store`, `promo-reels` | Announced numbers match the game |
+| 6. Creators and press | `scout-creators`, `triage-creators`, `draft-pitch` | You approved every message |
+| 7. Player feedback | `balance-playtest` | Every remark has been measured |
 
-Les fichiers « Projet » sont créés une fois, puis vous appartiennent. Les fichiers « Pipeline » suivent les mises à jour.
+`game-pipeline` is the entry skill: it holds this map and the working loop. `unity-project` is added for Unity games.
 
-## Les étapes
-
-| Étape | Skill | On passe à la suite quand |
-|---|---|---|
-| 1. Idée | `game-kickoff` | `SPEC.md` est validé |
-| 2. Boucle de jeu | `testing-qa` | Une partie se joue du début à la fin |
-| 3. Équilibrage | `balance-playtest` | Les taux de victoire des bots sont mesurés |
-| 4. Niveaux, images, effets, sons | `level-design`, `assets-3d`, `scene-3d`, `art-direction`, `visual-qa-ratchet`, `music-proposals` | Images à 8/10, musiques validées à l'oreille |
-| 5. Démo et page de vente | `release-store`, `promo-reels` | Les chiffres annoncés sont ceux du jeu |
-| 6. Créateurs et presse | `scout-creators`, `triage-creators`, `draft-pitch` | Chaque message est validé |
-| 7. Retours de joueurs | `balance-playtest` | Chaque remarque est mesurée |
-
-`game-pipeline` est la skill d'entrée : elle contient cette carte et la boucle de travail. `unity-project` s'ajoute pour un jeu Unity.
-
-## Les outils
-
-| Commande | Effet |
-|---|---|
-| `python tools/pipeline/guard.py` | Contrôle les règles, les chiffres annoncés, les brouillons et les budgets des modèles 3D |
-| `python tools/pipeline/guard.py --tests` | Lance aussi les tests, sans fenêtre, sans son, sauvegardes à l'abri |
-| `python tools/pipeline/blender_run.py script` / `sheet` / `convert` | Modélise par script, montre un modèle sous quatre vues, change de format |
-| `python tools/pipeline/model_check.py` | Mesure les modèles `.glb` : triangles, matières, textures, taille, origine |
-| `python tools/pipeline/scene_shots.py` | Une image par caméra de chaque scène 3D, et son coût face au budget |
-| `python tools/pipeline/unity_run.py test` / `build` | Unity sans fenêtre, dans une copie du projet |
-| `python tools/pipeline/web_demo.py build` / `play` / `check` | Fabrique la démo navigateur, l'ouvre, ou la contrôle dans un vrai navigateur |
-| `python tools/pipeline/verify_outreach.py` | Contrôle les contacts et les brouillons |
-| `tools/pipeline/visual_ratchet.py` | Note les images (pixels, et Gemini avec `--ai`) |
-| `tools/pipeline/audio_check.py` | Mesure une musique en boucle |
-| `tools/pipeline/promo_reel.py` | Clip promo de 8 s à partir d'une image (payant) |
-| `tools/pipeline/hidden_desktop.ps1` | Captures et vidéos du jeu sans fenêtre visible (Windows) |
-| `tools/pipeline/art/`, `audio/synth.py` | Boîtes à outils pour dessiner et composer en Python |
-
-Les commandes complètes sont en tête de chaque fichier. Si un programme n'est pas trouvé, régler la variable
-`GODOT`, `UNITY`, `BLENDER` ou `CHROMIUM` sur son exécutable. `GEMINI_API_KEY` sert à la note des images et aux clips.
-
-## Les modules facultatifs
+## Optional add-ons
 
 ```powershell
 uvx --from git+https://github.com/Nev0G/game-pipeline game-pipeline add blender
 ```
 
-| Module | Apport | Source |
+| Add-on | What it adds | Source |
 |---|---|---|
-| `blender` | L'agent modélise en direct dans Blender ouvert à l'écran | [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) 2.7.0, GPL-3.0 |
-| `sprites` | Personnages animés, effets et décors 2D à partir d'images générées | [0x0funky/agent-sprite-forge](https://github.com/0x0funky/agent-sprite-forge), MIT |
-| `threejs` | Jeux 3D dans le navigateur | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills), MIT |
+| `blender` | The agent models live in your open Blender | [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) 2.7.0, GPL-3.0 |
+| `sprites` | Animated characters, effects and 2D maps from generated images | [0x0funky/agent-sprite-forge](https://github.com/0x0funky/agent-sprite-forge), MIT |
+| `threejs` | 3D games in the browser | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills), MIT |
 
-Chaque module est téléchargé depuis sa source, à une version figée dans `kit/addons.toml`. `update` le garde à jour.
+Add-ons come from their own repositories, at versions pinned in `kit/addons.toml`.
 
-`blender` ajoute un serveur au projet (`.mcp.json` et `.agents/mcp_config.json`), sans toucher aux réglages globaux. Le mode protégé
-est actif (pas d'accès au disque ni au réseau depuis les scripts), la télémétrie est coupée, et Claude Code demande avant chaque
-outil payant. Il faut Blender ouvert avec son extension : la commande affiche les étapes. Pour modéliser sans fenêtre,
-`blender_run.py` suffit, sans module.
+**Finish the Blender setup:**
 
-## État de la partie Unity
+1. Install the Blender extension: `$env:PYTHONUTF8=1; uvx mcp-for-blender==2.7.0 install-addon`
+2. In Blender, open Edit > Preferences > Add-ons and enable "MCP for Blender".
+3. Keep Blender open, restart the agent and accept the `blender` server.
 
-Écrite, mais **pas encore essayée dans Unity** : il faut une licence active. Ce qui est vérifié : les scripts C# compilent avec les
-bibliothèques d'Unity 6000.7, et la partie Python est testée avec un faux éditeur. Les premiers lancements sur un vrai jeu sont donc à surveiller.
+Save your work first: the agent runs Python inside Blender. Safe mode is on, which blocks direct file and network access from scripts,
+though Blender's own save and export commands still work. Telemetry is off, and Claude Code asks before each tool that can cost money.
+Scripted modelling with `blender_run.py` needs no add-on.
 
-## Le garde-fou
+Image and video generation in `sprites` uses online services that often charge.
 
-Avant chaque commande d'un agent, il bloque :
+## Reference
 
-- Godot ou Unity avec une fenêtre ou du son ;
-- un export (Godot, `unity build`) sans `ALLOW_EXPORT=1`, une mise en ligne (butler, steamcmd) sans `ALLOW_PUBLISH=1` ;
-- un envoi de mail sans `ALLOW_LIVE_SEND=1`.
+<details>
+<summary><b>Files added to your project</b></summary>
 
-C'est un filet contre les oublis, pas une barrière de sécurité : un agent peut le contourner.
+| File | Role | Owner |
+|---|---|---|
+| `pipeline.toml` | All settings: paths, tests, style, announced numbers, AI models | You |
+| `AGENTS.md`, `CLAUDE.md` | Project rules for the agent, 60 lines at most | You |
+| `SPEC.md`, `docs/` | Target game, art direction, decisions, music brief | You |
+| `promo/` | Store page, press kit, campaign, contacts | You |
+| `<game>/tests/`, or `Assets/Tests/` in Unity | Starter tests | You |
+| `.agents/skills/` | The 16 skills | Kit |
+| `tools/pipeline/` | The tools | Kit |
+| `.claude/settings.json`, `.agents/hooks.json` | Guardrail hook, added to your settings | Shared |
 
-## Skills utiles en complément
+Your files are created once and never touched again. Kit files follow updates.
 
-Elles viennent d'autres auteurs et ne sont pas copiées ici : `grill-me`, `code-review`, `diagnosing-bugs`, `tdd`,
-`emil-design-eng`, `impeccable`. Le pipeline marche sans elles.
+</details>
 
-Outils examinés et non retenus (décembre 2026) :
+<details>
+<summary><b>Tools</b></summary>
 
-| Outil | Raison |
+All of them live in `tools/pipeline/`. Full commands are at the top of each file.
+
+| Tool | Effect |
 |---|---|
-| Hunyuan3D 2 | Sa licence exclut l'Union européenne, le Royaume-Uni et la Corée du Sud |
-| AudioCraft (MusicGen) | Modèles interdits d'usage commercial |
-| elevenlabs-mcp | Dépôt archivé, service payant |
-| unreal-mcp | Aucune licence indiquée sur GitHub, sans changement depuis avril 2025 |
-| godot-mcp, Unity-MCP | Double emploi avec les outils du pipeline et avec l'outil officiel d'Unity |
-| glTF-Transform, playwright-mcp | Demandent Node.js ; remplacés par `model_check.py` et `web_demo.py check` |
-| ComfyUI | Utile avec une bonne carte graphique ; la note et la création d'images passent déjà par Gemini |
-| superpowers | Méthode de développement générale, en double avec celle du pipeline |
+| `guard.py` | Checks project rules, announced numbers, message drafts and 3D budgets; `--tests` also runs the game tests |
+| `blender_run.py script` / `sheet` / `convert` | Models from a script, renders four views of a model, converts formats |
+| `model_check.py` | Measures `.glb` and `.gltf` models: triangles, materials, textures, size, origin |
+| `scene_shots.py` | One picture per camera of each 3D scene, with its cost against the budget |
+| `unity_run.py test` / `build` | Runs Unity without a window, in a copy of the project |
+| `web_demo.py build` / `play` / `check` | Builds the browser demo, opens it, or checks it in a real browser |
+| `visual_ratchet.py` | Checks images technically; `--ai` adds a Gemini score |
+| `audio_check.py` | Measures a music loop |
+| `promo_reel.py` | Makes a short promo clip from an image (paid) |
+| `verify_outreach.py` | Checks contacts and message drafts |
+| `hidden_desktop.ps1` | Captures the game with no visible window (Windows) |
+| `art/`, `audio/synth.py`, `blender/kit3d.py` | Python toolkits for drawing, composing and modelling |
 
-## Modifier le pipeline
+</details>
 
-- Skills et outils : `src/game_pipeline/kit/owned/`. Modèles de documents : `kit/seeded/`. Moteurs : `kit/engines/`.
-- Augmenter `__version__` dans `src/game_pipeline/__init__.py`.
-- Tester : `python -m unittest discover -s tests`.
+<details>
+<summary><b>Guardrails</b></summary>
+
+Before each agent command, a hook blocks:
+
+- Godot or Unity started with a window, or Godot with sound;
+- an export without `ALLOW_EXPORT=1`;
+- a publication (butler, steamcmd) without `ALLOW_PUBLISH=1`;
+- an email without `ALLOW_LIVE_SEND=1`.
+
+This is a net against mistakes, not a security barrier: an agent could work around it.
+
+</details>
+
+<details>
+<summary><b>Tools reviewed and left out (December 2026)</b></summary>
+
+| Tool | Reason |
+|---|---|
+| Hunyuan3D 2 | Its license excludes the European Union, the United Kingdom and South Korea |
+| AudioCraft (MusicGen) | Model weights are for non-commercial use only |
+| elevenlabs-mcp | Archived repository, paid service |
+| unreal-mcp | No license shown on GitHub, no change since April 2025 |
+| godot-mcp, Unity-MCP | Overlap with this kit's tools and Unity's official one |
+| glTF-Transform, playwright-mcp | Need Node.js; replaced by `model_check.py` and `web_demo.py check` |
+| ComfyUI | Needs a strong graphics card; images already go through Gemini |
+| superpowers | General development method that overlaps with this one |
+
+Skills by other authors that work well alongside this kit: `grill-me`, `code-review`, `diagnosing-bugs`, `tdd`, `emil-design-eng`, `impeccable`.
+
+</details>
+
+<details>
+<summary><b>Changing the kit</b></summary>
+
+- Skills and tools: `src/game_pipeline/kit/owned/`. Document templates: `kit/seeded/`. Engine presets: `kit/engines/`.
+- Raise `__version__` in `src/game_pipeline/__init__.py`.
+- Test with `python -m unittest discover -s tests`.
+- Without uv: clone the repository, then run `python -m game_pipeline init <game folder>` from `src`.
+
+</details>

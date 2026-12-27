@@ -1,6 +1,6 @@
 [project]
 name = "game-pipeline"
-description = "Pipeline de création de jeux vidéo avec des agents IA, à importer dans un projet Godot, Unity ou autre"
+description = "A game production pipeline for AI coding agents: skills, tests, quality checks and guardrails for Godot, Unity or any engine"
 readme = "README.md"
 requires-python = ">=3.11"
 dynamic = ["version"]
