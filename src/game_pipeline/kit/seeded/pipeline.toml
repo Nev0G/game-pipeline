@@ -1,0 +1,40 @@
+# Réglages du pipeline pour ce jeu. Les outils de tools/pipeline/ et les skills lisent ce fichier.
+# Tous les chemins partent de ce dossier.
+
+[project]
+name = {{name_toml}}
+studio = {{studio_toml}}
+engine = "{{engine}}"       # godot, unity ou other
+language = {{language_toml}}
+
+[paths]
+game = {{game_toml}}         # dossier du projet Godot ou Unity
+promo = "promo"
+outreach = "promo/outreach"
+reels = "promo/reels_draft"
+
+[art]
+style = ""             # une phrase en anglais, tirée de docs/art-direction.md
+forbidden = ""         # par exemple : "human faces, text"
+threshold = 8.0
+
+[outreach]
+max_words = 90
+forbidden = [
+  "i hope this email finds you well", "j'espère que cet email vous trouve bien",
+  "thrilling journey", "game-changer", "delve",
+]
+
+# Modèles Gemini : par défaut, ceux du pipeline (MODELS dans tools/pipeline/config.py). Pour en imposer un :
+# [models]
+# decision = "..."     # note des images ; aussi : vision (secours), image, video
+
+# Chiffres annoncés dans la promo, comparés aux fichiers du jeu par guard.py. Un bloc par type de contenu :
+# [[counts]]
+# name = "Succès"
+# glob = "resources/feats/**/*.tres"
+# pattern = '\b(\d+)\s+(?:Feats|Succès)\b'    # le premier groupe est le nombre
+# files = ["promo/PAGE.md", "promo/PRESSKIT.md"]
+# ignore_below = 5                            # laisse passer « 2 Succès » dans une phrase
+
+{{engine_toml}}

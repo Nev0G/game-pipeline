@@ -1,0 +1,8 @@
+# Tests lancés par « guard.py --tests ». {unity}, {game}, {tmp} et {python} sont remplacés.
+# {unity} : variable UNITY, par exemple C:/Program Files/Unity/Hub/Editor/<version>/Editor/Unity.exe
+# Fermer le projet dans l'éditeur avant de lancer les tests.
+[[tests]]
+name = "Règles (EditMode)"
+run = "{unity} -batchmode -nographics -projectPath {game} -runTests -testPlatform EditMode -testResults {tmp}/editmode.xml -logFile -"
+fail_on = ["error CS"]
+timeout = 900

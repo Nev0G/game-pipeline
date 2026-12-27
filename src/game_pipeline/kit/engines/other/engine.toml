@@ -1,0 +1,6 @@
+# Tests lancés par « guard.py --tests ». {game}, {tmp} et {python} sont remplacés. Par exemple :
+# [[tests]]
+# name = "Règles"
+# run = "{python} -m unittest discover -s {game}/tests"
+# fail_on = []
+# timeout = 120

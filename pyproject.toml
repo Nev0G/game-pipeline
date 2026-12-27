@@ -1,0 +1,16 @@
+[project]
+name = "game-pipeline"
+description = "Pipeline de création de jeux vidéo avec des agents IA, à importer dans un projet Godot, Unity ou autre"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["version"]
+
+[project.scripts]
+game-pipeline = "game_pipeline.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/game_pipeline/__init__.py"

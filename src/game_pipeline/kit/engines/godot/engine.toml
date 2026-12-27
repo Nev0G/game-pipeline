@@ -1,0 +1,20 @@
+# Tests lancés par « guard.py --tests ». {godot}, {game}, {tmp} et {python} sont remplacés.
+[[tests]]
+name = "Règles"
+run = "{godot} --headless --audio-driver Dummy --path {game} res://tests/TestRunner.tscn"
+expect = "0 échec(s)"
+fail_on = ["SCRIPT ERROR", "Parse Error"]
+timeout = 120
+
+[[tests]]
+name = "Singe"
+run = "{godot} --headless --audio-driver Dummy --fixed-fps 60 --path {game} res://tests/MonkeyTest.tscn -- --seed=1 --steps=3000"
+expect = "Singe 1 : OK"
+fail_on = ["SCRIPT ERROR", "Parse Error"]
+timeout = 300
+
+# Démo dans un navigateur : tools/pipeline/web_demo.py
+# [web]
+# preset = "Web Demo"          # nom du préréglage d'export Godot, sans threads
+# zip = "promo/builds/demo-web.zip"
+# port = 21021
