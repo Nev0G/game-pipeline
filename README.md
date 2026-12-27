@@ -235,3 +235,7 @@ Skills by other authors that work well alongside this kit: `grill-me`, `code-rev
 - Without uv: clone the repository, then run `python -m game_pipeline init <game folder>` from `src`.
 
 </details>
+
+## License
+
+[MIT](LICENSE). Games made with this kit are yours. Optional add-ons keep their own licenses, listed above.
