@@ -51,8 +51,6 @@ It is not a game engine, a game template or a one-click game generator. It was e
 
 Windows is the main platform. Hidden-window captures use a Windows script; on Linux, Godot scene captures need `xvfb-run`.
 
-While this repository is private, Git must be signed in to a GitHub account that has access to it.
-
 ### 2. Add the kit to your game
 
 Open a terminal in the game folder.
