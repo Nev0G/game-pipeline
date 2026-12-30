@@ -85,7 +85,7 @@ def run_test(test: dict, game: str) -> tuple[list[str], str]:
     command, limit = test["run"], test.get("timeout", 300)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         values = {"game": game, "root": str(cfg.ROOT), "tmp": folder, "python": sys.executable}
-        for engine in ("godot", "unity"):
+        for engine in ("godot", "unity", "unreal"):
             if "{%s}" % engine in command:
                 values[engine] = cfg.engine_path(engine)
                 if not values[engine]:
@@ -95,8 +95,8 @@ def run_test(test: dict, game: str) -> tuple[list[str], str]:
             parts = [part.replace("{%s}" % key, value) for part in parts]
         if reason := check_command(subprocess.list2cmdline(parts)):
             return [reason], ""
-        # unity_run.py protège les sauvegardes à sa façon, et Unity a besoin du vrai dossier pour trouver sa licence.
-        env = None if "unity_run.py" in command else isolated_env(folder)
+        # unity_run.py et unreal_run.py protègent les sauvegardes à leur façon et ont besoin du vrai profil utilisateur.
+        env = None if ("unity_run.py" in command or "unreal_run.py" in command) else isolated_env(folder)
         try:
             for _attempt in range(2):
                 done = subprocess.run(parts, cwd=cfg.ROOT, env=env, stdin=subprocess.DEVNULL,
@@ -123,8 +123,9 @@ def run_tests(config: dict) -> list[str]:
     if not tests:
         return ["aucun test dans pipeline.toml ([[tests]])"]
     game = str(cfg.folder(config, "game", "."))
-    # Unity refuse d'ouvrir deux fois le même projet ; ailleurs, chaque test a son dossier et peut tourner à côté des autres.
-    workers = 1 if any("{unity}" in test["run"] or "unity_run.py" in test["run"] for test in tests) else min(4, max(1, (os.cpu_count() or 2) // 2))
+    # Unity et Unreal verrouillent le projet / le compilateur ; ailleurs, chaque test a son dossier et peut tourner en parallèle.
+    serial = ("{unity}", "unity_run.py", "{unreal}", "unreal_run.py")
+    workers = 1 if any(token in test["run"] for test in tests for token in serial) else min(4, max(1, (os.cpu_count() or 2) // 2))
     with ThreadPoolExecutor(workers) as pool:
         for test, (problems, output) in zip(tests, pool.map(lambda test: run_test(test, game), tests)):
             print(f"  [{'ÉCHEC' if problems else 'OK'}] {test['name']}", flush=True)

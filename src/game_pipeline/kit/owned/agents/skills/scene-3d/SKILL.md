@@ -33,6 +33,6 @@ Third person: collide with walls, keep the character off centre, smooth position
 
 ## Cost, from the usual cause to the rare one
 
-Too many shadow lights → too many materials → repeated objects not instanced (`MultiMesh` in Godot, GPU instancing or the SRP Batcher in Unity) → large transparent areas → triangles. Static light is baked. Test on the weakest target machine; the development PC proves nothing. The numbers are a guard against drift, not a frame rate: measure that with the engine's profiler.
+Too many shadow lights → too many materials → repeated objects not instanced (`MultiMesh` in Godot, GPU instancing or the SRP Batcher in Unity, `InstancedStaticMesh` or Nanite in Unreal) → large transparent areas → triangles. Static light is baked. Test on the weakest target machine; the development PC proves nothing. The numbers are a guard against drift, not a frame rate: measure that with the engine's profiler.
 
 In Unity, lighting recipes live in the official `light-scene` skill.

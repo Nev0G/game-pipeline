@@ -57,6 +57,11 @@ class Guard(unittest.TestCase):
             "godot --headless --audio-driver Dummy --export-release Web x.html",
             '"$UNITY" -batchmode -executeMethod Builder.BuildWindows',
             "unity build --target WebGL", 'C:/Tools/unity.exe build', "python tools/pipeline/unity_run.py build WebGL out",
+            r'"Z:\Unreal Engine\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" MyGame.uproject',
+            r'"Z:\Unreal Engine\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" MyGame.uproject -NullRHI',
+            "& $env:UNREAL MyGame.uproject",
+            r'& "Z:\Unreal Engine\UE_5.9\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun -project=MyGame.uproject',
+            "python tools/pipeline/unreal_run.py build Win64 out",
             "python tools/pipeline/web_demo.py build",
             "butler push build me/game:win",
             "python -c 'import smtplib; smtplib.SMTP(1)'",
@@ -75,6 +80,11 @@ class Guard(unittest.TestCase):
             "powershell -File tools/pipeline/hidden_desktop.ps1 -Exe E:/Godot.exe -CmdArgs '--path .'",
             "ALLOW_PUBLISH=1 butler push build me/game:win", "unity --help", "unity test", "cd unity && make build",
             "python tools/pipeline/unity_run.py test EditMode", "ALLOW_EXPORT=1 python tools/pipeline/unity_run.py build WebGL out",
+            r'"Z:\Unreal Engine\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" MyGame.uproject -NullRHI -NoSound -Unattended',
+            "python tools/pipeline/unreal_run.py test --filter Project",
+            "python tools/pipeline/unreal_run.py compile",
+            "ALLOW_EXPORT=1 python tools/pipeline/unreal_run.py build Win64 out",
+            r'ALLOW_EXPORT=1 "Z:\Unreal Engine\UE_5.9\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun -project=MyGame.uproject',
             "python tools/pipeline/web_demo.py check",
         ):
             self.assertIsNone(check(command), command)
@@ -101,7 +111,7 @@ class Project(unittest.TestCase):
         self.assertEqual(list(self.root.iterdir()), [])
 
     def test_every_engine_gives_a_valid_project(self):
-        for engine in ("godot", "unity", "other"):
+        for engine in ("godot", "unity", "unreal", "other"):
             root = self.root / engine
             root.mkdir()
             self.assertEqual(cli("init", root, "--engine", engine, "--name", 'L\'été "21" \\ fin', "--studio", "Spinal")[0], 0)
@@ -244,6 +254,16 @@ class Project(unittest.TestCase):
         installer.download = lambda addon: {".agents/skills/threejs-audio/SKILL.md": b"deux"}
         cli("update", self.root)
         self.assertEqual(path.read_bytes(), b"deux")
+
+    def test_unreal_and_assets_addons(self):
+        self.new("--engine", "unreal")
+        for name in ("unreal-api", "unreal-mcp", "game-assets"):
+            self.assertEqual(cli("add", name, self.root)[0], 0)
+        servers = json.loads((self.root / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+        self.assertEqual(servers["unreal-api"]["args"], [f"unreal-api-mcp=={installer.ADDONS['unreal-api']['version']}"])
+        self.assertEqual(servers["game-assets"]["env"]["GAME_ASSETS_NO_UPDATE_CHECK"], "1")
+        self.assertEqual(servers["unreal-mcp"]["args"], ["--from", installer.ADDONS["unreal-mcp"]["from"], "unrealmcp"])
+        self.assertIn("Déjà à jour", cli("update", self.root)[1])
 
     def test_model_budgets(self):
         self.new()
@@ -391,6 +411,106 @@ class Unity(unittest.TestCase):
         import zipfile
         with zipfile.ZipFile(self.root / "demo.zip") as archive:
             self.assertEqual(sorted(archive.namelist()), ["Build/web.loader.js", "index.html"])
+
+
+# Remplace UnrealEditor-Cmd, Build.bat et RunUAT.bat selon FAKE_UNREAL.
+FAKE_UNREAL = """
+import json, os, sys
+from pathlib import Path
+a = sys.argv[1:]
+mode = os.environ.get("FAKE_UNREAL", "ok")
+if a and a[0] == "BuildCookRun":
+    out = next(Path(x.split("=", 1)[1]) for x in a if x.startswith("-archivedirectory="))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "Game.exe").write_text("ok")
+    sys.exit(0)
+if any(x.startswith("-Project=") for x in a):
+    if mode == "compile":
+        print("MyActor.cpp(4): error C2065: undeclared identifier")
+        sys.exit(1)
+    sys.exit(0)
+assert "-NoSound" in a and "-Unattended" in a and any(x.startswith("-UserDir=") for x in a)
+if any(x.startswith("-ReportExportPath=") for x in a):
+    assert "-NullRHI" in a
+    if mode == "missing":
+        print("Fatal error: shader crash")
+        sys.exit(1)
+    report_dir = Path(next(x.split("=", 1)[1] for x in a if x.startswith("-ReportExportPath=")))
+    report_dir.mkdir(parents=True, exist_ok=True)
+    failed = 1 if mode == "fail" else 0
+    report = {
+        "passed": 2 - failed, "failed": failed, "succeededWithWarnings": 0,
+        "tests": [{"fullTestPath": "Project.Rules.Pair", "state": "Fail" if failed else "Success",
+                   "entries": [{"event": {"type": "Error", "message": "attendu 1"}}] if failed else []}],
+    }
+    (report_dir / "index.json").write_text(json.dumps(report), encoding="utf-8")
+    sys.exit(1 if failed else 0)
+if any(x.startswith("-ExecutePythonScript=") for x in a):
+    assert "-NullRHI" not in a
+    shot = {"scene": os.environ["PIPELINE_SCENES"], "camera": "MainCam", "image": "a.png", "error": "",
+            "triangles": 12, "draw_calls": 4, "shadow_lights": 1, "materials": 2,
+            "problems": ["Mur : StaticMesh manquant"] if mode == "fail" else []}
+    Path(os.environ["PIPELINE_REPORT"]).write_text(json.dumps([shot]), encoding="utf-8")
+    sys.exit(0)
+"""
+
+
+class Unreal(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve() / "Mon jeu"
+        (self.root / "game").mkdir(parents=True)
+        (self.root / "game/MonJeu.uproject").write_text(json.dumps({"FileVersion": 3, "EngineAssociation": "5.9"}), encoding="utf-8")
+        out = cli("init", self.root)
+        self.assertEqual(out[0], 0, out[1])
+        self.assertIn("MonJeu (Unreal Engine", out[1])
+        script = Path(folder.name, "fake_unreal.py")
+        script.write_text(FAKE_UNREAL, encoding="utf-8")
+        self.editor = Path(folder.name, "unreal.cmd" if sys.platform == "win32" else "unreal.sh")
+        self.editor.write_text(f'@"{sys.executable}" "{script}" %*\n' if sys.platform == "win32"
+                               else f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n')
+        self.editor.chmod(0o755)
+
+    def run_tool(self, script: str, *arguments, mode: str = "ok", **env) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(self.root / "tools/pipeline" / script), *arguments], capture_output=True, text=True,
+                              encoding="utf-8", env=dict(os.environ, UNREAL=str(self.editor), FAKE_UNREAL=mode, **env))
+
+    def test_tests_and_guard(self):
+        done = self.run_tool("unreal_run.py", "test", "--filter", "Project")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("2 test(s), 0 échec(s)", done.stdout)
+        failed = self.run_tool("unreal_run.py", "test", mode="fail")
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn("ÉCHEC : Project.Rules.Pair\n    attendu 1", failed.stdout)
+        missing = self.run_tool("unreal_run.py", "test", mode="missing")
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn("Fatal error", missing.stdout)
+        self.assertEqual(self.run_tool("guard.py", "--tests").returncode, 0)
+
+    def test_compile_build_and_shots(self):
+        # Blueprint-only : rien à compiler.
+        bp = self.run_tool("unreal_run.py", "compile")
+        self.assertEqual(bp.returncode, 0, bp.stdout)
+        self.assertIn("Blueprint", bp.stdout)
+        # Projet C++ : Build.bat appelé.
+        (self.root / "game/Source").mkdir()
+        (self.root / "game/Source/MonJeuEditor.Target.cs").write_text("class MonJeuEditorTarget {}", encoding="utf-8")
+        self.assertEqual(self.run_tool("unreal_run.py", "compile").returncode, 0)
+        bad = self.run_tool("unreal_run.py", "compile", mode="compile")
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("C2065", bad.stdout)
+        # Export bloqué sans ALLOW_EXPORT=1, autorisé avec.
+        out_dir = self.root / "dist"
+        self.assertIn("Export refusé", self.run_tool("unreal_run.py", "build", "Win64", str(out_dir)).stderr)
+        built = self.run_tool("unreal_run.py", "build", "Win64", str(out_dir), ALLOW_EXPORT="1")
+        self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+        self.assertTrue((out_dir / "Game.exe").is_file())
+        # Captures de scènes.
+        shots = self.run_tool("scene_shots.py", "/Game/Maps/Level1")
+        self.assertEqual(shots.returncode, 0, shots.stdout + shots.stderr)
+        self.assertIn("12 triangles, 4 appels", shots.stdout)
+        self.assertIn("StaticMesh manquant", self.run_tool("scene_shots.py", "/Game/Maps/Level1", mode="fail").stdout)
 
 
 if __name__ == "__main__":

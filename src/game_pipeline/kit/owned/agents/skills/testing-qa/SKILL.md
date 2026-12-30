@@ -7,12 +7,12 @@ description: >-
 
 # Testing
 
-`python tools/pipeline/guard.py --tests` runs every `[[tests]]` entry of `pipeline.toml` without window, sound or contact with real saves. It needs the `GODOT` or `UNITY` variable when the engine is not on the PATH.
+`python tools/pipeline/guard.py --tests` runs every `[[tests]]` entry of `pipeline.toml` without window, sound or contact with real saves. It needs the `GODOT`, `UNITY` or `UNREAL` variable when the engine is not detected automatically.
 
 ## Silent engine
 
 The user works on the same PC.
-- Godot: `--headless --audio-driver Dummy`. Unity: through `tools/pipeline/unity_run.py` only (skill `unity-project`).
+- Godot: `--headless --audio-driver Dummy`. Unity: through `tools/pipeline/unity_run.py` only (skill `unity-project`). Unreal: through `tools/pipeline/unreal_run.py` only (skill `unreal-project`).
 - Godot 4 has no `--no-window`: the option is ignored and a window opens.
 - `--headless` renders nothing. For a 3D scene, use `scene_shots.py`; for any other image or video, `tools/pipeline/hidden_desktop.ps1` (Windows) with `--write-movie`.
 

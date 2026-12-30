@@ -20,10 +20,13 @@ PREFIX = r"^\s*(?:(?:[\w.]+=\S*|&|\(|env|nohup|exec|time|timeout\s+\S+|start-pro
 GODOT = re.compile(PREFIX + r"""(?:"[^"]*?|'[^']*?|[^\s"']*?)(?<![\w-])godot[\w.-]*["']?(?=\s|$)""", re.I)
 GODOT_VAR = re.compile(PREFIX + r"""["']?\$(?:env:|\{)?godot\b""", re.I)
 UNITY = re.compile(PREFIX + r"""["']?[^"']*?[\\/]editor[\\/]unity(?:\.exe)?["']?(?=\s|$)|""" + PREFIX + r"""["']?\$(?:env:|\{)?unity\b""", re.I)
+UNREAL = re.compile(PREFIX + r"""(?:"[^"]*?|'[^']*?|[^\s"']*?)(?<![\w-])unrealeditor(?:-cmd)?(?:\.exe)?["']?(?=\s|$)|"""
+                    + PREFIX + r"""["']?\$(?:env:|\{)?unreal\b""", re.I)
 INFO = re.compile(r"\s(?:--version|--help|-h)\b", re.I)
 
 EXPORT = re.compile(r"""\s--export-(?:release|debug|pack|patch)\b|\s-build\w*player\b|\s-executemethod\s+\S*build|"""
-                    + PREFIX + r"""["']?(?:[^"'\s]*[\\/])?unity(?:\.exe)?["']?\s+build\b|\bunity_run\.py["']?\s+build\b|\bweb_demo\.py["']?\s+build\b""", re.I)
+                    + PREFIX + r"""["']?(?:[^"'\s]*[\\/])?unity(?:\.exe)?["']?\s+build\b|\bunity_run\.py["']?\s+build\b|"""
+                    + r"""\brunuat(?:\.bat|\.sh)?["']?\s+buildcookrun\b|\bunreal_run\.py["']?\s+build\b|\bweb_demo\.py["']?\s+build\b""", re.I)
 PUBLISH = re.compile(r"\bbutler(?:\.exe)?[\"']?\s+push\b|\bsteamcmd\b.*\+run_app_build\b", re.I)
 SEND = re.compile(r"\b(?:sendmail|send-mailmessage|smtplib\.smtp\w*|api\.resend\.com/emails|api\.sendgrid\.com)\b", re.I)
 
@@ -44,6 +47,10 @@ def check(command: str) -> str | None:
                         "Godot 4 n'a plus --no-window ; pour une image rendue, passer par tools/pipeline/hidden_desktop.ps1.")
         if UNITY.search(part) and not re.search(r"\s-batchmode\b", part, re.I):
             return "Unity doit tourner sans fenêtre : ajouter -batchmode (et -nographics si aucune image n'est rendue)."
+        if UNREAL.search(part):
+            if not (re.search(r"\s-nullrhi\b", part, re.I) and re.search(r"\s-nosound\b", part, re.I) and re.search(r"\s-unattended\b", part, re.I)):
+                return ("Unreal Engine doit tourner sans fenêtre ni son : utiliser tools/pipeline/unreal_run.py "
+                        "(ou UnrealEditor-Cmd avec -NullRHI -NoSound -Unattended).")
         if EXPORT.search(part) and not allowed("ALLOW_EXPORT", command):
             return "Export bloqué : attendre la demande explicite de l'utilisateur, puis ALLOW_EXPORT=1."
         if PUBLISH.search(part) and not allowed("ALLOW_PUBLISH", command):

@@ -1,6 +1,6 @@
 # game-pipeline
 
-**A game production pipeline for AI coding agents.** One command adds it to a Godot, Unity or other game project, and
+**A game production pipeline for AI coding agents.** One command adds it to a Godot, Unity, Unreal Engine or other game project, and
 Claude Code or Antigravity then follows the same method, tests and quality checks from the first idea to release.
 
 ## What it is for
@@ -37,6 +37,7 @@ It is not a game engine, a game template or a one-click game generator. It was e
 |---|---|
 | Godot 4 | Full support, tested with Godot 4.7 |
 | Unity 6 | **Not yet run in the Unity editor.** The C# scripts compile against Unity 6000.7 and the Python side is tested with a fake editor |
+| Unreal Engine 5 | **Not yet run on a real UE project.** Detection, headless tests, C++ compile, packaging and map captures are tested with a fake editor |
 | Other | Method, skills and general tools; you declare your own test commands |
 
 ## Installation
@@ -55,13 +56,13 @@ Windows is the main platform. Hidden-window captures use a Windows script; on Li
 
 Open a terminal in the game folder.
 
-**Existing Godot or Unity project** (engine and game name are detected):
+**Existing Godot, Unity or Unreal project** (engine and game name are detected):
 
 ```powershell
 uvx --from git+https://github.com/Nev0G/game-pipeline game-pipeline init
 ```
 
-**New game in an empty folder** (use `godot`, `unity` or `other`; the game project goes in `game/`):
+**New game in an empty folder** (use `godot`, `unity`, `unreal` or `other`; the game project goes in `game/`):
 
 ```powershell
 uvx --from git+https://github.com/Nev0G/game-pipeline game-pipeline init --engine godot --name "My Game" --studio "My Studio" --language en
@@ -81,7 +82,7 @@ setx BLENDER "C:\path\to\blender.exe"
 
 | Variable | Used for |
 |---|---|
-| `GODOT`, `UNITY`, `BLENDER` | Path to each program |
+| `GODOT`, `UNITY`, `UNREAL`, `BLENDER` | Path to each program (for Unreal, engine root folder or `UnrealEditor-Cmd.exe`) |
 | `CHROMIUM` | Browser for the web demo check, if Edge, Chrome or Brave is not found |
 | `GEMINI_API_KEY` | Optional: AI image scoring, and promo clips (paid) |
 
@@ -124,7 +125,7 @@ Skills are written in English. Command messages, tool output and the document te
 | 6. Creators and press | `scout-creators`, `triage-creators`, `draft-pitch` | You approved every message |
 | 7. Player feedback | `balance-playtest` | Every remark has been measured |
 
-`game-pipeline` is the entry skill: it holds this map and the working loop. `unity-project` is added for Unity games.
+`game-pipeline` is the entry skill: it holds this map and the working loop. `unity-project` is added for Unity games, and `unreal-project` for Unreal Engine games.
 
 ## Optional add-ons
 
@@ -137,6 +138,10 @@ uvx --from git+https://github.com/Nev0G/game-pipeline game-pipeline add blender
 | `blender` | The agent models live in your open Blender | [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) 2.7.0, GPL-3.0 |
 | `sprites` | Animated characters, effects and 2D maps from generated images | [0x0funky/agent-sprite-forge](https://github.com/0x0funky/agent-sprite-forge), MIT |
 | `threejs` | 3D games in the browser | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills), MIT |
+| `unreal-skills` | 31 Unreal Engine 5 skills (C++, GAS, StateTrees, Niagara, PCG, UMG, networking, tests) | [quodsoler/unreal-engine-skills](https://github.com/quodsoler/unreal-engine-skills), MIT |
+| `unreal-api` | Instant, exact Unreal Engine C++ API lookups (no hallucinated signatures or `#include`s) | [fuatcankoseoglu/unreal-api-mcp](https://github.com/fuatcankoseoglu/unreal-api-mcp) 0.3.2, MIT |
+| `unreal-mcp` | Live Unreal Engine 5 editor control (scenes, Blueprints, assets, viewport) | [GenOrca/unreal-mcp](https://github.com/GenOrca/unreal-mcp) 2.2.0, Apache-2.0 |
+| `game-assets` | Free CC0/CC-BY art with license check, auto credits and direct import into Unreal, Blender, Godot or Unity | [Rare-Works/game-assets](https://github.com/Rare-Works/game-assets) 0.92.0, MIT |
 
 Add-ons come from their own repositories, at versions pinned in `kit/addons.toml`.
 
@@ -164,7 +169,7 @@ Image and video generation in `sprites` uses online services that often charge.
 | `SPEC.md`, `docs/` | Target game, art direction, decisions, music brief | You |
 | `promo/` | Store page, press kit, campaign, contacts | You |
 | `<game>/tests/`, or `Assets/Tests/` in Unity | Starter tests | You |
-| `.agents/skills/` | The 16 skills | Kit |
+| `.agents/skills/` | The 17 skills | Kit |
 | `tools/pipeline/` | The tools | Kit |
 | `.claude/settings.json`, `.agents/hooks.json` | Guardrail hook, added to your settings | Shared |
 
@@ -184,6 +189,7 @@ All of them live in `tools/pipeline/`. Full commands are at the top of each file
 | `model_check.py` | Measures `.glb` and `.gltf` models: triangles, materials, textures, size, origin |
 | `scene_shots.py` | One picture per camera of each 3D scene, with its cost against the budget |
 | `unity_run.py test` / `build` | Runs Unity without a window, in a copy of the project |
+| `unreal_run.py test` / `compile` / `build` | Runs Unreal Engine without a window or sound, with isolated saves (`-UserDir`) |
 | `web_demo.py build` / `play` / `check` | Builds the browser demo, opens it, or checks it in a real browser |
 | `visual_ratchet.py` | Checks images technically; `--ai` adds a Gemini score |
 | `audio_check.py` | Measures a music loop |
@@ -199,7 +205,7 @@ All of them live in `tools/pipeline/`. Full commands are at the top of each file
 
 Before each agent command, a hook blocks:
 
-- Godot or Unity started with a window, or Godot with sound;
+- Godot, Unity or Unreal Engine started with a window, or Godot/Unreal with sound;
 - an export without `ALLOW_EXPORT=1`;
 - a publication (butler, steamcmd) without `ALLOW_PUBLISH=1`;
 - an email without `ALLOW_LIVE_SEND=1`.
@@ -216,7 +222,7 @@ This is a net against mistakes, not a security barrier: an agent could work arou
 | Hunyuan3D 2 | Its license excludes the European Union, the United Kingdom and South Korea |
 | AudioCraft (MusicGen) | Model weights are for non-commercial use only |
 | elevenlabs-mcp | Archived repository, paid service |
-| unreal-mcp | No license shown on GitHub, no change since April 2025 |
+| chongdashu/unreal-mcp | No license shown on GitHub, no change since April 2025 (replaced by `GenOrca/unreal-mcp`) |
 | godot-mcp, Unity-MCP | Overlap with this kit's tools and Unity's official one |
 | glTF-Transform, playwright-mcp | Need Node.js; replaced by `model_check.py` and `web_demo.py check` |
 | ComfyUI | Needs a strong graphics card; images already go through Gemini |

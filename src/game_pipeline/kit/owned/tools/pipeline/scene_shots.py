@@ -4,8 +4,8 @@
     python tools/pipeline/scene_shots.py                     scènes déclarées
     python tools/pipeline/scene_shots.py res://scenes/A.tscn une scène
 
-Images dans .pipeline/shots/. Aucune fenêtre visible. Godot sous Windows (ou Linux avec xvfb-run) ; Unity partout.
-Chiffres : Godot compte ce qui est vraiment dessiné, ombres comprises ; Unity compte le contenu de la scène, avant regroupement.
+Images dans .pipeline/shots/. Aucune fenêtre visible. Godot sous Windows (ou Linux avec xvfb-run) ; Unity et Unreal partout.
+Chiffres : Godot compte ce qui est vraiment dessiné, ombres comprises ; Unity et Unreal comptent le contenu de la scène, avant regroupement.
 """
 from __future__ import annotations
 
@@ -54,10 +54,16 @@ def unity(config: dict, scenes: list[str], out: Path, report: Path, timeout: int
                                      "-pipelineOutput", str(out), "-pipelineReport", str(report)], timeout, graphics=True)[1]
 
 
+def unreal(config: dict, scenes: list[str], out: Path, report: Path, timeout: int) -> str:
+    import unreal_run
+    env = {"PIPELINE_SCENES": ";".join(scenes), "PIPELINE_OUT": str(out), "PIPELINE_REPORT": str(report)}
+    return unreal_run.run_editor(config, [f"-ExecutePythonScript={HERE / 'unreal/scene_shots.py'}"], timeout, graphics=True, extra_env=env)[1]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Images et coût des scènes")
     parser.add_argument("scenes", nargs="*")
-    parser.add_argument("--timeout", type=int, default=0, help="secondes (180 pour Godot, 1800 pour Unity)")
+    parser.add_argument("--timeout", type=int, default=0, help="secondes (180 pour Godot, 1800 pour Unity/Unreal)")
     options = parser.parse_args()
     config = cfg.load()
     budget = config.get("scenes", {})
@@ -66,14 +72,15 @@ def main() -> int:
         print("Aucune scène : en nommer une, ou remplir [scenes] files dans pipeline.toml.")
         return 1
     engine = config.get("project", {}).get("engine")
-    if engine not in ("godot", "unity"):
-        print("Captures de scènes : Godot et Unity seulement.")
+    if engine not in ("godot", "unity", "unreal"):
+        print("Captures de scènes : Godot, Unity et Unreal seulement.")
         return 1
     out = cfg.ROOT / ".pipeline/shots"
     out.mkdir(parents=True, exist_ok=True)
     report = out / "report.json"
     report.unlink(missing_ok=True)
-    log = (godot if engine == "godot" else unity)(config, scenes, out, report, options.timeout or (180 if engine == "godot" else 1800))
+    runner = {"godot": godot, "unity": unity, "unreal": unreal}[engine]
+    log = runner(config, scenes, out, report, options.timeout or (180 if engine == "godot" else 1800))
     issues = [line.strip() for line in dict.fromkeys(log.splitlines()) if "SCRIPT ERROR" in line or "error CS" in line]
     if not report.is_file():
         print("\n".join(log.splitlines()[-25:]))

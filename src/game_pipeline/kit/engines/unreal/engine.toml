@@ -1,0 +1,25 @@
+# Tests lancés par « guard.py --tests ». {game}, {root}, {tmp} et {python} sont remplacés.
+# unreal_run.py lance UnrealEditor-Cmd sans fenêtre ni son, avec les sauvegardes isolées (-UserDir).
+# Le premier lancement compile les shaders : augmenter les délais si besoin.
+[[tests]]
+name = "Tests Unreal"
+run = "{python} {root}/tools/pipeline/unreal_run.py test --filter Project --timeout 1700"
+timeout = 1800
+
+# Modèles 3D .glb ou .gltf, contrôlés par guard.py. Un bloc par famille ; seules les lignes utiles.
+# [[models3d]]
+# glob = "game/Content/Models/Props/**/*.glb"
+# triangles = 3000             # au plus, comme surfaces, materials, texture (pixels) et bones
+# materials = 2
+# texture = 1024
+# min_size = 0.1               # plus grande dimension, en mètres (Interchange convertit vers les cm d'Unreal)
+# max_size = 3.0
+# pivot = "base"               # origine posée au sol
+
+# Scènes 3D (maps Unreal), photographiées et mesurées par scene_shots.py : une image par caméra.
+# [scenes]
+# files = ["/Game/Maps/Level1"]
+# triangles = 500000           # au plus, avant élimination de ce qui est caché
+# draw_calls = 1000            # parties à dessiner, avant regroupement par le moteur
+# shadow_lights = 4
+# materials = 60

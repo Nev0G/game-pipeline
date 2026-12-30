@@ -11,7 +11,7 @@
 
 ## 2. Vérification
 - `python tools/pipeline/guard.py` : règles, chiffres annoncés, brouillons, budgets des modèles 3D.
-- `python tools/pipeline/guard.py --tests` : en plus, tous les tests de `pipeline.toml`. Variables `GODOT`, `UNITY`, `BLENDER` si le programme n'est pas trouvé.
+- `python tools/pipeline/guard.py --tests` : en plus, tous les tests de `pipeline.toml`. Variables `GODOT`, `UNITY`, `UNREAL`, `BLENDER` si le programme n'est pas trouvé.
 - `uv run --no-project --with pillow --with numpy python tools/pipeline/visual_ratchet.py <images>` : contrôle des images.
 
 ## 3. Modèles et skills

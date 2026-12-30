@@ -47,7 +47,7 @@ def model(config: dict, use: str) -> str:
 
 
 def engine_path(name: str) -> str | None:
-    """Exécutable du moteur : variable GODOT ou UNITY, sinon le PATH."""
+    """Exécutable du moteur : variable GODOT, UNITY ou UNREAL, sinon le PATH."""
     return os.environ.get(name.upper()) or shutil.which(name)
 
 

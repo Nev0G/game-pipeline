@@ -24,5 +24,5 @@ description: >-
 
 - Pure rules in their own folder, with no reference to a scene or an object on screen. Tests and balance bots run on them directly.
 - One object holds the state of a run. The interface sends it commands and listens to its signals.
-- Content is data (`.tres`, ScriptableObject, JSON): adding an item means adding a file, and `guard.py` can count it.
+- Content is data (`.tres`, ScriptableObject, DataAsset, JSON): adding an item means adding a file, and `guard.py` can count it.
 - The save folder can be changed by code. The random seed too.

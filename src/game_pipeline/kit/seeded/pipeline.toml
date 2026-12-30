@@ -4,11 +4,11 @@
 [project]
 name = {{name_toml}}
 studio = {{studio_toml}}
-engine = "{{engine}}"       # godot, unity ou other
+engine = "{{engine}}"       # godot, unity, unreal ou other
 language = {{language_toml}}
 
 [paths]
-game = {{game_toml}}         # dossier du projet Godot ou Unity
+game = {{game_toml}}         # dossier du projet Godot, Unity ou Unreal
 promo = "promo"
 outreach = "promo/outreach"
 reels = "promo/reels_draft"

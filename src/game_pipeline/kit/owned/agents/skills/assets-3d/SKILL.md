@@ -35,4 +35,4 @@ Done when the silhouette is recognisable at game distance, the budget holds, and
 - 1 unit = 1 metre. Origin where the object is held or placed. Scale applied.
 - One material per prop when possible: each extra one is a draw call. Share an atlas or a palette texture across a family.
 - Detail goes where the player looks; flat areas get none. Bevel hard edges so they catch light.
-- Godot reads `.glb` and builds lower detail levels itself. Unity needs `com.unity.cloud.gltfast` for `.glb`, or an `.fbx` made by `blender_run.py convert`.
+- Godot reads `.glb` and builds lower detail levels itself. Unity needs `com.unity.cloud.gltfast` for `.glb`, or an `.fbx` made by `blender_run.py convert`. Unreal imports `.glb` directly via Interchange (converting metres to centimetres), or `.fbx` via `blender_run.py convert`.

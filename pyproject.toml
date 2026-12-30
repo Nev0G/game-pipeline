@@ -1,6 +1,6 @@
 [project]
 name = "game-pipeline"
-description = "A game production pipeline for AI coding agents: skills, tests, quality checks and guardrails for Godot, Unity or any engine"
+description = "A game production pipeline for AI coding agents: skills, tests, quality checks and guardrails for Godot, Unity, Unreal Engine or any engine"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

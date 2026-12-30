@@ -38,3 +38,50 @@ skills = [
 ]
 next = """
   three.js se charge par une simple balise dans la page. Seule la compression de modèles (threejs-asset-pipeline) demande Node.js."""
+
+[unreal-skills]
+about = "31 skills Unreal Engine 5 : C++, Blueprint, GAS, StateTrees, Niagara, PCG, UMG, réseau, tests"
+author = "quodsoler/unreal-engine-skills, MIT"
+repository = "https://github.com/quodsoler/unreal-engine-skills"
+commit = "f3742d7b688690810df369802b90430324e380b9"
+license = "LICENSE"
+skills = [
+  "ue-actor-component-architecture", "ue-ai-navigation", "ue-animation-system", "ue-async-threading",
+  "ue-audio-system", "ue-blueprint-cpp-interop", "ue-character-movement", "ue-cpp-foundations",
+  "ue-data-assets-tables", "ue-editor-tools", "ue-game-features", "ue-gameplay-abilities",
+  "ue-gameplay-cameras", "ue-gameplay-framework", "ue-gameplay-tags-messaging", "ue-input-system",
+  "ue-mass-entity", "ue-materials-rendering", "ue-module-build-system", "ue-mover",
+  "ue-networking-replication", "ue-niagara-effects", "ue-physics-collision", "ue-procedural-generation",
+  "ue-project-context", "ue-sequencer-cinematics", "ue-serialization-savegames", "ue-state-trees",
+  "ue-testing-debugging", "ue-ui-umg-slate", "ue-world-level-streaming",
+]
+next = """
+  Les 31 skills UE5 sont posées dans .agents/skills/ue-*/ et chargées à la demande par l'agent."""
+
+[unreal-api]
+about = "Recherche instantanée et exacte dans l'API C++ Unreal Engine (évite les hallucinations de signatures et #include)"
+author = "fuatcankoseoglu/unreal-api-mcp, MIT"
+package = "unreal-api-mcp"
+version = "0.3.2"
+next = """
+  Relancer l'agent et accepter le serveur « unreal-api ». Optionnel : définir UNREAL_VERSION (ex. 5.7) dans .mcp.json."""
+
+[unreal-mcp]
+about = "Piloter l'éditeur Unreal Engine 5 ouvert en direct (scène, Blueprints, assets, viewport)"
+author = "GenOrca/unreal-mcp, Apache-2.0"
+package = "unrealmcp"
+version = "2.2.0"
+from = "git+https://github.com/GenOrca/unreal-mcp@f7986db239516aa4299ddc6f54d713253bd82631#subdirectory=mcp-server"
+next = """
+  1. Copier le dossier Plugins/UnrealMCP de https://github.com/GenOrca/unreal-mcp dans <projet>/Plugins/ et l'activer dans l'éditeur.
+  2. Garder Unreal Engine ouvert, relancer l'agent et accepter le serveur « unreal-mcp ». Enregistrer son niveau avant."""
+
+[game-assets]
+about = "Trouver des assets gratuits CC0/CC-BY (crédits générés, licence vérifiée) et les importer dans Unreal, Blender, Godot ou Unity"
+author = "Rare-Works/game-assets, MIT"
+package = "game-assets"
+version = "0.92.0"
+env = { GAME_ASSETS_NO_UPDATE_CHECK = "1" }
+next = """
+  Relancer l'agent et accepter le serveur « game-assets ».
+  Pour placer des assets en direct dans Unreal 5.9 : décompresser game-assets-unreal.zip (releases GitHub) dans <projet>/Plugins/GameAssets."""

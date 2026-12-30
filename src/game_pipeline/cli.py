@@ -22,7 +22,7 @@ from . import __version__
 
 KIT = Path(__file__).resolve().parent / "kit"
 MANIFEST = "tools/pipeline/.manifest.json"
-ENGINES = {"godot": "Godot", "unity": "Unity", "other": "moteur libre"}
+ENGINES = {"godot": "Godot", "unity": "Unity", "unreal": "Unreal Engine", "other": "moteur libre"}
 GUARD = "tools/pipeline/pre_tool_guard.py"
 IGNORED = [".pipeline/", "__pycache__/"]
 ADDONS = tomllib.loads((KIT / "addons.toml").read_text(encoding="utf-8"))
@@ -61,6 +61,8 @@ def detect(root: Path) -> tuple[str, str] | None:
         for engine, sign in (("godot", "project.godot"), ("unity", "ProjectSettings/ProjectVersion.txt")):
             if (folder / sign).is_file():
                 return engine, folder.relative_to(root).as_posix()
+        if any(folder.glob("*.uproject")):
+            return "unreal", folder.relative_to(root).as_posix()
     return None
 
 
@@ -71,6 +73,8 @@ def project_name(root: Path, engine: str, game: str) -> str:
     if engine == "unity" and (file := root / game / "ProjectSettings/ProjectSettings.asset").is_file():
         if match := re.search(r"^\s*productName: (.+)$", file.read_text(encoding="utf-8", errors="replace"), re.M):
             return match.group(1).strip()
+    if engine == "unreal" and (uproject := next((root / game).glob("*.uproject"), None)):
+        return uproject.stem
     return root.name
 
 
@@ -135,19 +139,26 @@ class Installer:
         """Module facultatif : un serveur MCP, ou les skills d'un autre dépôt."""
         addon, state = ADDONS[name], self.addons.get(name, {})
         if "package" in addon:
-            entry = {"command": "uvx", "args": [f"{addon['package']}=={addon['version']}"], "env": addon["env"]}
+            args = ["--from", addon["from"], addon["package"]] if "from" in addon else [f"{addon['package']}=={addon['version']}"]
+            entry = {"command": "uvx", "args": args}
+            if addon.get("env"):
+                entry["env"] = addon["env"]
 
             def server(settings: dict) -> None:
                 present = settings.setdefault("mcpServers", {}).setdefault(name, entry)
-                if re.fullmatch(re.escape(addon["package"]) + r"==[\w.]+", str((present.get("args") or [""])[0])):
+                if "from" in addon:
+                    if (present.get("args") or [])[:1] == ["--from"] and (present.get("args") or [""])[-1] == addon["package"]:
+                        present["args"] = list(args)
+                elif re.fullmatch(re.escape(addon["package"]) + r"==[\w.]+", str((present.get("args") or [""])[0])):
                     present["args"][0] = entry["args"][0]  # Déjà posé par le pipeline : seule la version suit, le reste est au projet.
             for relative in SERVERS:
                 self.hook(relative, server, f"serveur « {name} » ajouté")
 
-            def paid(settings: dict) -> None:
-                rules = settings.setdefault("permissions", {}).setdefault("ask", [])
-                rules += [rule for tool in addon["ask"] if (rule := f"mcp__{name}__{tool}") not in rules]
-            self.hook(".claude/settings.json", paid, "accord demandé avant les outils payants")
+            if addon.get("ask"):
+                def paid(settings: dict) -> None:
+                    rules = settings.setdefault("permissions", {}).setdefault("ask", [])
+                    rules += [rule for tool in addon["ask"] if (rule := f"mcp__{name}__{tool}") not in rules]
+                self.hook(".claude/settings.json", paid, "accord demandé avant les outils payants")
             self.addons[name] = {"version": addon["version"]}
         elif state.get("commit") != addon["commit"] or self.force or not state.get("files"):
             files = self.sync(download(addon), state.get("files", {}))
@@ -224,7 +235,7 @@ def init(options: argparse.Namespace) -> int:
     found = detect(root)
     engine = options.engine or (found[0] if found else None)
     if engine is None:
-        print("Aucun projet Godot ou Unity trouvé ici. Préciser --engine godot, unity ou other.")
+        print("Aucun projet Godot, Unity ou Unreal trouvé ici. Préciser --engine godot, unity, unreal ou other.")
         return 2
     game = options.game or (found[1] if found and found[0] == engine else "game")
     name = options.name or project_name(root, engine, game)
@@ -311,7 +322,7 @@ def main(arguments: list[str] | None = None) -> int:
     shared.add_argument("--force", action="store_true", help="remplace aussi les fichiers du pipeline modifiés dans le projet")
     start = commands.add_parser("init", parents=[shared], help="installer le pipeline dans un projet, neuf ou existant")
     start.add_argument("--engine", choices=ENGINES, help="moteur (détecté si le projet existe)")
-    start.add_argument("--game", help="dossier du projet Godot ou Unity (détecté, sinon « game »)")
+    start.add_argument("--game", help="dossier du projet Godot, Unity ou Unreal (détecté, sinon « game »)")
     start.add_argument("--name", help="nom du jeu")
     start.add_argument("--studio", help="nom du studio")
     start.add_argument("--language", default="fr", help="langue de travail (par défaut : fr)")

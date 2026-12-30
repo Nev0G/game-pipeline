@@ -20,7 +20,7 @@ Facts live in `pipeline.toml` (paths, tests, store, art, counters). Decisions li
 | 7. Outreach | `scout-creators` → `triage-creators` → `draft-pitch` | The user approved every message |
 | 8. Player feedback | `balance-playtest` | Each remark measured, then kept or dismissed with a reason |
 
-Unity game: `unity-project` before running anything.
+Unity game: `unity-project` before running anything. Unreal Engine game: `unreal-project` before running anything.
 
 ## Optional add-ons
 
@@ -28,6 +28,8 @@ Unity game: `unity-project` before running anything.
 - `blender`: live modelling in the user's open Blender.
 - `sprites`: animated 2D characters, effects and maps from generated images.
 - `threejs`: 3D games in the browser.
+- `unreal-skills`, `unreal-api`, `unreal-mcp`: 31 UE5 skills, exact UE C++ API lookup, and live UE5 editor control.
+- `game-assets`: verified CC0/CC-BY free art imported straight into Unreal, Blender, Godot or Unity.
 
 Any generation billed online needs a yes with its price first, whichever tool makes it.
 
